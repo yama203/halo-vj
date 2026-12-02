@@ -30,6 +30,8 @@ enum EffectKind: String, Codable, CaseIterable, Identifiable {
     /// 切り替えの形（レイヤーの切り替え方で、新しいクリップに内部でかける。一覧には出さない）
     case transitionMask
     case overdrive, blendRefract, blendLight, blendFlow, blendInterfere, blendBorrow, blendDissolve
+    /// ミラーボール向けのジェネレーターとエフェクト（MoreKinds.swift・MirrorBall.swift）。保存の値を変えないよう、最後に足す
+    case globeLines, sphereDots, sectorChase, beatRings, dotRings, sphereWrap, sectorWindow
     var id: String { rawValue }
 
     /// エフェクトの不透明度と同じ働きの値（以前の「かかり具合」）の番号。画面には出さない
@@ -51,6 +53,7 @@ enum EffectKind: String, Codable, CaseIterable, Identifiable {
                                            .plasma, .aurora, .nebula, .truchet, .hexGrid, .codeRain, .wireframe, .moire,
                                            .sunburst, .ridgeLines, .bokeh, .spiral, .voronoi, .lissajous, .fireworks, .fire,
                                            .ringEmitter,
+                                           .globeLines, .sphereDots, .sectorChase, .beatRings, .dotRings,
                                            .syphonIn, .ndiIn, .camera, .stripes, .grid, .noise, .shapes, .phyllotaxis, .text, .clock]
     /// 文字を描くジェネレーター（テキスト・時計。描き方は同じ）
     var isText: Bool { self == .text || self == .clock }
@@ -79,6 +82,7 @@ enum EffectKind: String, Codable, CaseIterable, Identifiable {
         case .plasma, .aurora, .nebula, .truchet, .hexGrid, .codeRain, .wireframe, .moire: ""
         case .sunburst, .ridgeLines, .bokeh, .spiral, .voronoi, .lissajous, .fireworks, .fire: ""
         case .ringEmitter: ""
+        case .globeLines, .sphereDots, .sectorChase, .beatRings, .dotRings, .sphereWrap, .sectorWindow: ""
         case .mirror: L("ミラー")
         case .colorize: L("カラーライズ")
         case .levels: L("レベル")
@@ -141,6 +145,7 @@ enum EffectKind: String, Codable, CaseIterable, Identifiable {
         case .plasma, .aurora, .nebula, .truchet, .hexGrid, .codeRain, .wireframe, .moire: .generator
         case .sunburst, .ridgeLines, .bokeh, .spiral, .voronoi, .lissajous, .fireworks, .fire: .generator
         case .ringEmitter: .generator
+        case .globeLines, .sphereDots, .sectorChase, .beatRings, .dotRings, .sphereWrap, .sectorWindow: .generator
         case .mirror, .warp, .fluid: .shape
         case .colorize, .levels, .posterize, .invert: .color
         case .posterizeTime, .timeWarp, .strobe, .echo: .time
@@ -161,6 +166,7 @@ enum EffectKind: String, Codable, CaseIterable, Identifiable {
         case .plasma, .aurora, .nebula, .truchet, .hexGrid, .codeRain, .wireframe, .moire: ""
         case .sunburst, .ridgeLines, .bokeh, .spiral, .voronoi, .lissajous, .fireworks, .fire: ""
         case .ringEmitter: ""
+        case .globeLines, .sphereDots, .sectorChase, .beatRings, .dotRings, .sphereWrap, .sectorWindow: ""
         case .mirror: "rectangle.split.2x1"
         case .colorize: "paintpalette"
         case .levels: "slider.horizontal.3"
@@ -233,6 +239,7 @@ enum EffectKind: String, Codable, CaseIterable, Identifiable {
         case .plasma, .aurora, .nebula, .truchet, .hexGrid, .codeRain, .wireframe, .moire: -1
         case .sunburst, .ridgeLines, .bokeh, .spiral, .voronoi, .lissajous, .fireworks, .fire: -1
         case .ringEmitter: -1
+        case .globeLines, .sphereDots, .sectorChase, .beatRings, .dotRings, .sphereWrap, .sectorWindow: -1
         case .mirror: 0
         case .colorize: 1
         case .levels: 2
@@ -271,6 +278,7 @@ enum EffectKind: String, Codable, CaseIterable, Identifiable {
         case .plasma, .aurora, .nebula, .truchet, .hexGrid, .codeRain, .wireframe, .moire: return []
         case .sunburst, .ridgeLines, .bokeh, .spiral, .voronoi, .lissajous, .fireworks, .fire: return []
         case .ringEmitter: return []
+        case .globeLines, .sphereDots, .sectorChase, .beatRings, .dotRings, .sphereWrap, .sectorWindow: return []
         case .mirror:
             return [
                 EffectParam(label: L("左右"), range: 0...2, defaultValue: 1, choices: [L("なし"), L("左を右へ"), L("右を左へ")]),
@@ -983,6 +991,7 @@ enum EffectKind: String, Codable, CaseIterable, Identifiable {
         case .plasma, .aurora, .nebula, .truchet, .hexGrid, .codeRain, .wireframe, .moire: ""
         case .sunburst, .ridgeLines, .bokeh, .spiral, .voronoi, .lissajous, .fireworks, .fire: ""
         case .ringEmitter: ""
+        case .globeLines, .sphereDots, .sectorChase, .beatRings, .dotRings, .sphereWrap, .sectorWindow: ""
         case .mirror: L("画面の半分を反対側に折り返す")
         case .colorize: L("明るさをもとに、1 色で染める（カラー）か、パレットの色に置き換える（パレット）")
         case .levels: L("黒と白の位置・ガンマで明るさとコントラストを整える")
@@ -1355,7 +1364,8 @@ struct Effect: Codable, Identifiable, Equatable {
         self.kind = kind
         values = kind.params.map(\.defaultValue)
         // 新しく置くジェネレーターは画質「低」から（GPU の負担を減らす）。文字・時計はぼやけると読みにくいので「高」
-        if hasQuality && !kind.isText && kind != .clock { quality = 2 }
+        // ミラーボール向けのものは縁をくっきり見せたいので「高」（1 パスで軽い）
+        if hasQuality && !kind.isText && kind != .clock && !EffectKind.mirrorBallGenerators.contains(kind) { quality = 2 }
         if kind == .strobe || kind.usesColor { color = .white }
         if kind == .gradient { palette = PalettePreset.all[3].colors }
         // 文字は暗い色だと沈むので、明るい色だけのパレット

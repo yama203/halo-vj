@@ -1,6 +1,6 @@
 # More Generators
 
-Generators added later (Reaction-Diffusion, Fractal, Growth, Metaballs, the light and space ones, Logo Particles, and the second batch: Plasma, Aurora, Nebula / Smoke, Truchet Tiles, Hexagon Tiles, Code Rain, Spinning Wireframe, Moiré, and the third batch: Sunburst, Ridge Lines, Bokeh, Spiral, Cells (Voronoi), Lissajous, Fireworks, Fire, and the fourth batch: Ring Particles). Some have "Look" buttons. All values can be driven by sound, the beat or OSC.
+Generators added later (Reaction-Diffusion, Fractal, Growth, Metaballs, the light and space ones, Logo Particles, and the second batch: Plasma, Aurora, Nebula / Smoke, Truchet Tiles, Hexagon Tiles, Code Rain, Spinning Wireframe, Moiré, and the third batch: Sunburst, Ridge Lines, Bokeh, Spiral, Cells (Voronoi), Lissajous, Fireworks, Fire, the fourth batch: Ring Particles, and for mirror balls: Globe Lines, Sphere Dots, Sector Chase, Beat Rings, Rotating Dot Rings). The end of the page explains using a mirror ball. Some have "Look" buttons. All values can be driven by sound, the beat or OSC.
 
 ## "Lines / Patterns" category
 
@@ -112,6 +112,52 @@ Glowing curves made from combined sine waves, like an oscilloscope. The surround
 - Trail Length: 1 draws the whole curve; shorter makes a dot of light run along it. Rotate in 3D turns it into a spinning 3D figure.
 - Count: up to 4 curves with offset phases. Coloring: 1 color, Rainbow (along the curve), Palette.
 
+### Globe Lines
+
+A globe made of meridians and parallels spins. On a mirror ball, the light scattered around the room drifts sideways. Transparent outside the circle.
+
+- Meridians, Parallels (0 for none), Line width (relative to the height; lines stay the same width at the edge of the ball).
+- Rotation speed (°/s), Tilt (tips the axis toward you so you look down on it a little).
+- Back lines: how bright the lines on the far side are (0 hides them). Edge line: the outline of the ball.
+- Flash on beat: lines get brighter and thicker on the beat, then settle back.
+- Coloring: 1 color, Palette (per meridian), Rainbow.
+
+### Sphere Dots
+
+A ball covered in glowing dots spins — like projecting a mirror ball onto a mirror ball. The dots scattered around the room turn with it. Transparent outside the circle.
+
+- Dot rows (latitude bands; each band gets as many dots as keeps the spacing even), Dot size (relative to the spacing).
+- Rotation speed, Tilt, Twinkle (each dot flickers on its own).
+- Flash on beat: all dots brighten on the beat. Random dots on beat: above 0, only that share of dots lights on each beat (picked again every beat).
+- Back dots: how bright the dots on the far side are. Coloring: 1 color, Palette (random per dot), Rainbow.
+
+### Sector Chase
+
+The circle is cut into sectors and bright sectors rotate or light in turn — the light in the room sweeps around or jumps one step at a time (a lighthouse, a roulette wheel). Transparent outside the circle.
+
+- Sectors, Lit at once (how many are lit, evenly spaced).
+- Motion: Rotation (speed in rev/s; Tail leaves light behind), One step per beat (jumps to the next sector on the beat), Random on beat (picked again every beat, never the same one twice), All flash (all on at the beat, off after half a beat).
+- Gap (dark space between sectors), Inner radius (above 0 makes a ring), Rings (2 or more splits into concentric rings that turn the other way and are offset by half a sector).
+- Coloring: 1 color, Palette (per sector), Rainbow.
+
+### Beat Rings
+
+On each beat a ring is born at the center and spreads out, so the light in the room surges outward on the beat. Unlike Water Ripples these are crisp line rings. Transparent outside the circle.
+
+- Spawn interval (1/4 beat, 1/2 beat, 1 beat, 2 beats, 1 bar), Travel time (center to edge, in beats), Ring width.
+- Easing (Linear, Fast start, Slow start), Direction (Outward, Inward), Fade (fainter toward the edge; 0 keeps full brightness).
+- Dashes (non-zero turns each ring into that many dashes), Dash rotation. Coloring: 1 color, Palette (per ring), Rainbow.
+
+### Rotating Dot Rings
+
+Dots on concentric rings, each ring turning the opposite way — like a lighting gobo. Transparent outside the circle.
+
+- Rings, Points (on the outer ring; inner rings get fewer to keep the spacing), Dot size, Dot shape (Circle, Square, Diamond, Line (outward)).
+- Rotation speed (outer ring; inner rings alternate direction), Speed spread (inner rings faster).
+- Flash on beat, Beat sweep (from the beat, light runs from the outer ring inward). Coloring: 1 color, Palette (per ring), Rainbow.
+
+All five are matched to the ball with "Circle size" (radius relative to the height) and "Center X / Center Y", and draw nothing outside the circle. Edges are smoothed by just one pixel; "Edge Softness" blurs them. To keep the edges crisp they are placed at "High" quality.
+
 ## "Light / Space" category
 
 ### Laser Show
@@ -196,3 +242,13 @@ Columns of katakana and digits streaming down. The head is bright and the trail 
 ### Logo Particles
 
 Turns an image (a PNG with transparency is recommended) or text into particles of light, and sets how they scatter (Explode, Wind, Swirl) and the return speed. Choose an image or type text in the clip tab.
+
+## Using a mirror ball
+
+When you project onto a mirror ball, its tiny mirrors turn the picture into dots of light thrown around the room. **Bright, crisp shapes inside a circle on black** work best.
+
+- Globe Lines, Sphere Dots, Sector Chase, Beat Rings and Rotating Dot Rings (in "Shapes / Particles") are made for this. When the bright parts inside the circle rotate, spread or flash, the dots in the room rotate, flow or flash together.
+- Match the circle to the ball with "Circle size" and "Center X / Y". All of them use the same values, so switching kinds with the same numbers gives the same circle (the dice leaves them alone).
+- With video or other generators, use the "Wrap onto Sphere" effect (turns the picture into a spinning ball), "Sector Window" (shows it only through rotating sectors), or cut a circle with the circle of "Mask (shape)". → [Light, Shape and Glitch Effects](effects-glitch.md)
+- If the projector angle distorts the circle, fix it with the output "Corners". → [Output, Resolution, and Corners](output.md)
+- Beat values (Flash on beat, One step per beat, Beat Rings and so on) follow the BPM clock. Use tap tempo or beat detection to lock them to the music.

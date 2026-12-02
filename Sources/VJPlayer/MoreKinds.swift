@@ -6,12 +6,14 @@ extension EffectKind {
     static let moreEffects: [EffectKind] = [.bloom, .kaleidoscope, .rgbSplit, .pixelate, .edgeNeon, .zoomBlur,
                                             .pixelSort, .datamosh, .ascii, .dither, .voronoiGlass,
                                             .blur, .lens, .polar, .tile, .keyer, .ledWall, .slices, .shake,
-                                            .film, .tiltShift, .emboss, .stretch, .displace, .droste]
+                                            .film, .tiltShift, .emboss, .stretch, .displace, .droste,
+                                            .sphereWrap, .sectorWindow]
     static let moreGenerators: [EffectKind] = [.reactionDiffusion, .laser, .synthwave, .logoParticles, .metaballs,
                                                .starfield, .fractal, .ripples, .lightning, .growth,
                                                .plasma, .aurora, .nebula, .truchet, .hexGrid, .codeRain, .wireframe, .moire,
                                                .sunburst, .ridgeLines, .bokeh, .spiral, .voronoi, .lissajous, .fireworks, .fire,
-                                               .ringEmitter]
+                                               .ringEmitter,
+                                               .globeLines, .sphereDots, .sectorChase, .beatRings, .dotRings]
     var isMore: Bool { Self.moreEffects.contains(self) || Self.moreGenerators.contains(self) }
 
     var moreLabel: String? {
@@ -68,6 +70,13 @@ extension EffectKind {
         case .fireworks: L("花火")
         case .fire: L("炎")
         case .ringEmitter: L("輪から湧く粒")
+        case .globeLines: L("地球儀の線")
+        case .sphereDots: L("球の光点")
+        case .sectorChase: L("扇のチェイス")
+        case .beatRings: L("拍で広がる輪")
+        case .dotRings: L("回る点の輪")
+        case .sphereWrap: L("球に巻く")
+        case .sectorWindow: L("扇の窓")
         default: nil
         }
     }
@@ -126,6 +135,13 @@ extension EffectKind {
         case .fireworks: "fireworks"
         case .fire: "flame.fill"
         case .ringEmitter: "circle.dotted.circle"
+        case .globeLines: "globe"
+        case .sphereDots: "circle.grid.3x3.circle"
+        case .sectorChase: "chart.pie.fill"
+        case .beatRings: "target"
+        case .dotRings: "circle.dotted"
+        case .sphereWrap: "globe.americas.fill"
+        case .sectorWindow: "chart.pie"
         default: nil
         }
     }
@@ -143,6 +159,7 @@ extension EffectKind {
         case .tiltShift, .emboss: .light
         case .stretch: .glitch
         case .displace, .droste: .shape
+        case .sphereWrap, .sectorWindow: .shape
         case _ where Self.moreGenerators.contains(self): .generator
         default: nil
         }
@@ -162,6 +179,7 @@ extension EffectKind {
         case .ridgeLines, .spiral, .voronoi: .pattern
         case .bokeh, .fireworks, .fire: .space
         case .ringEmitter: .space
+        case .globeLines, .sphereDots, .sectorChase, .beatRings, .dotRings: .shape
         default: nil
         }
     }
@@ -808,6 +826,83 @@ extension EffectKind {
                 EffectParam(label: L("色の付け方"), range: 0...2, defaultValue: 0, choices: [L("1 色"), L("パレット（寿命に沿って）"), L("虹色（角度）")]),
                 EffectParam(label: L("速さ"), range: 0...3, defaultValue: 1, perPoint: 0.005, format: { String(format: "%.2fx", $0) }, animRange: 0.5...1.5),
             ]
+        // ===== ミラーボール向け（値の番号は MirrorBallRenderer と合わせる。8〜12 は 5 つで同じ） =====
+        case .globeLines:
+            return [
+                EffectParam(label: L("経線の数"), range: 0...48, defaultValue: 12, perPoint: 0.05, step: 1, format: { String(format: L("%.0f 本"), $0) }, animRange: 4...24),
+                EffectParam(label: L("緯線の数"), range: 0...24, defaultValue: 7, perPoint: 0.05, step: 1, format: { String(format: L("%.0f 本"), $0) }, animRange: 3...12),
+                EffectParam(label: L("線の太さ"), range: 0.001...0.08, defaultValue: 0.012, perPoint: 0.0002, format: { String(format: "%.1f%%", $0 * 100) },
+                            animRange: 0.006...0.03),
+                EffectParam(label: L("回る速さ"), range: -180...180, defaultValue: 30, perPoint: 0.5, format: degs, animRange: -60...60),
+                EffectParam(label: L("傾き"), range: -90...90, defaultValue: 20, perPoint: 0.3, format: deg, animRange: -40...40),
+                EffectParam(label: L("奥の線"), range: 0...1, defaultValue: 0.25, format: pc, animRange: 0...0.6),
+                EffectParam(label: L("縁の線"), range: 0...1, defaultValue: 1, format: pc, animRange: 0...1),
+                EffectParam(label: L("拍で光る"), range: 0...1, defaultValue: 0, format: pc, animRange: 0...1),
+            ] + Self.mirrorBallCommon(palette: L("パレット（経線ごと）"))
+        case .sphereDots:
+            return [
+                EffectParam(label: L("点の段数"), range: 4...60, defaultValue: 18, perPoint: 0.05, step: 1, format: { String(format: L("%.0f 段"), $0) }, animRange: 10...30),
+                EffectParam(label: L("点の大きさ"), range: 0.05...1, defaultValue: 0.45, format: pc, animRange: 0.25...0.7),
+                EffectParam(label: L("回る速さ"), range: -180...180, defaultValue: 25, perPoint: 0.5, format: degs, animRange: -60...60),
+                EffectParam(label: L("傾き"), range: -90...90, defaultValue: 15, perPoint: 0.3, format: deg, animRange: -40...40),
+                EffectParam(label: L("またたき"), range: 0...1, defaultValue: 0.3, format: pc, animRange: 0...0.8),
+                EffectParam(label: L("拍で光る"), range: 0...1, defaultValue: 0, format: pc, animRange: 0...1),
+                EffectParam(label: L("拍でランダムに点く"), range: 0...1, defaultValue: 0, format: pc, animRange: 0.2...0.8),
+                EffectParam(label: L("奥の点"), range: 0...1, defaultValue: 0, format: pc, animRange: 0...0.5),
+            ] + Self.mirrorBallCommon(palette: L("パレット（点ごとにばらばら）"))
+        case .sectorChase:
+            return [
+                EffectParam(label: L("扇の数"), range: 2...64, defaultValue: 12, perPoint: 0.05, step: 1, format: { String(format: L("%.0f 枚"), $0) }, animRange: 6...24),
+                EffectParam(label: L("点く数"), range: 1...32, defaultValue: 1, perPoint: 0.05, step: 1, format: { String(format: "%.0f", $0) }, animRange: 1...4),
+                EffectParam(label: L("動き方"), range: 0...3, defaultValue: 0, choices: [L("回る"), L("拍で 1 つずつ"), L("拍でランダム"), L("全部点滅")]),
+                EffectParam(label: L("速さ"), range: -4...4, defaultValue: 0.5, perPoint: 0.005, format: { String(format: L("%+.2f 回転/秒"), $0) }, animRange: -1...1),
+                EffectParam(label: L("尾"), range: 0...1, defaultValue: 0.5, format: pc, animRange: 0...0.8),
+                EffectParam(label: L("すき間"), range: 0...0.9, defaultValue: 0.15, format: pc, animRange: 0.05...0.4),
+                EffectParam(label: L("内側の半径"), range: 0...0.95, defaultValue: 0, format: pc, animRange: 0...0.5),
+                EffectParam(label: L("輪の数"), range: 1...8, defaultValue: 1, perPoint: 0.03, step: 1, format: { String(format: "%.0f", $0) }, animRange: 1...4),
+            ] + Self.mirrorBallCommon(palette: L("パレット（扇ごと）"))
+        case .beatRings:
+            return [
+                EffectParam(label: L("生まれる間隔"), range: 0...4, defaultValue: 2, choices: [L("1/4 拍"), L("1/2 拍"), L("1 拍"), L("2 拍"), L("1 小節")]),
+                EffectParam(label: L("広がる時間"), range: 0.25...8, defaultValue: 2, perPoint: 0.01, format: { String(format: L("%.2f 拍"), $0) }, animRange: 1...4),
+                EffectParam(label: L("輪の太さ"), range: 0.002...0.2, defaultValue: 0.03, perPoint: 0.0003, format: { String(format: "%.1f%%", $0 * 100) },
+                            animRange: 0.01...0.06),
+                EffectParam(label: L("広がり方"), range: 0...2, defaultValue: 1, choices: [L("等速"), L("はじめ速く"), L("はじめゆっくり")]),
+                EffectParam(label: L("向き"), range: 0...1, defaultValue: 0, choices: [L("外へ"), L("内へ")]),
+                EffectParam(label: L("消え方"), range: 0...1, defaultValue: 0.5, format: pc, animRange: 0...0.8),
+                EffectParam(label: L("点線"), range: 0...64, defaultValue: 0, perPoint: 0.05, step: 1,
+                            format: { $0 < 0.5 ? L("なし") : String(format: "%.0f", $0) }, animRange: 0...24),
+                EffectParam(label: L("点線が回る速さ"), range: -180...180, defaultValue: 20, perPoint: 0.5, format: degs, animRange: -60...60),
+            ] + Self.mirrorBallCommon(palette: L("パレット（輪ごと）"))
+        case .dotRings:
+            return [
+                EffectParam(label: L("輪の数"), range: 1...16, defaultValue: 5, perPoint: 0.03, step: 1, format: { String(format: "%.0f", $0) }, animRange: 3...8),
+                EffectParam(label: L("点の数"), range: 3...96, defaultValue: 16, perPoint: 0.05, step: 1, format: { String(format: "%.0f", $0) }, animRange: 8...32),
+                EffectParam(label: L("点の大きさ"), range: 0.05...1, defaultValue: 0.5, format: pc, animRange: 0.3...0.8),
+                EffectParam(label: L("点の形"), range: 0...3, defaultValue: 0, choices: [L("丸"), L("四角"), L("ひし形"), L("線（外向き）")]),
+                EffectParam(label: L("回る速さ"), range: -180...180, defaultValue: 30, perPoint: 0.5, format: degs, animRange: -60...60),
+                EffectParam(label: L("速さの差"), range: 0...1, defaultValue: 0.3, format: pc, animRange: 0...0.8),
+                EffectParam(label: L("拍で光る"), range: 0...1, defaultValue: 0, format: pc, animRange: 0...1),
+                EffectParam(label: L("拍で外から順に光る"), range: 0...1, defaultValue: 0, format: pc, animRange: 0...1),
+            ] + Self.mirrorBallCommon(palette: L("パレット（輪ごと）"))
+        case .sphereWrap:
+            return [
+                EffectParam(label: L("回る速さ"), range: -180...180, defaultValue: 20, perPoint: 0.5, format: degs, animRange: -60...60),
+                EffectParam(label: L("傾き"), range: -90...90, defaultValue: 15, perPoint: 0.3, format: deg, animRange: -40...40),
+                EffectParam(label: L("巻く回数"), range: 1...6, defaultValue: 1, perPoint: 0.03, step: 1, format: { String(format: L("%.0f 回"), $0) }, animRange: 1...3),
+                EffectParam(label: L("陰"), range: 0...1, defaultValue: 0.5, format: pc, animRange: 0...0.8),
+                EffectParam(label: L("外側"), range: 0...1, defaultValue: 0, choices: [L("透明"), L("元の絵")]),
+            ] + Self.mirrorBallPlace
+        case .sectorWindow:
+            return [
+                EffectParam(label: L("扇の数"), range: 1...32, defaultValue: 4, perPoint: 0.05, step: 1, format: { String(format: L("%.0f 枚"), $0) }, animRange: 2...8),
+                EffectParam(label: L("扇の幅"), range: 0.02...1, defaultValue: 0.25, format: pc, animRange: 0.1...0.6),
+                EffectParam(label: L("動き方"), range: 0...1, defaultValue: 0, choices: [L("回る"), L("拍で跳ぶ")]),
+                EffectParam(label: L("速さ"), range: -4...4, defaultValue: 0.25, perPoint: 0.005, format: { String(format: L("%+.2f 回転/秒"), $0) }, animRange: -1...1),
+                EffectParam(label: L("縁のやわらかさ"), range: 0...0.5, defaultValue: 0.02, format: pc, animRange: 0...0.3),
+                EffectParam(label: L("内側の半径"), range: 0...1.5, defaultValue: 0, format: pc, animRange: 0...0.5),
+                EffectParam(label: L("外側の半径"), range: 0...1.5, defaultValue: 1, format: pc, animRange: 0.6...1.2),
+            ] + Self.mirrorBallPlace
         default:
             return nil
         }
@@ -867,6 +962,13 @@ extension EffectKind {
         case .fireworks: L("夜空に花火が次々に上がって開き、粒が落ちながら消えていく。まわりは透明")
         case .fire: L("下から立ちのぼる炎。幅を狭くすると真ん中のたき火になる。火の粉と煙も出せる。炎でない所は透明")
         case .ringEmitter: L("円の縁から粒が生まれて、渦を巻くように揺らぎながら流れ出し続ける。縁にとどまる・乱れの強さ・渦の大きさで、煙のようにも、星くずのようにも（まわりは透明）")
+        case .globeLines: L("経線と緯線の地球儀が回る。ミラーボールに当てると、部屋の光が横へ流れる。円の大きさと中心で玉に合わせる（円の外は透明）")
+        case .sphereDots: L("球の上に光る点をびっしり並べて回す。部屋に散った光の点がそのまま回る。拍で光らせたり、拍ごとにランダムに点けたりできる（円の外は透明）")
+        case .sectorChase: L("円を扇に区切り、明るい扇が回る・拍で 1 つずつ跳ぶ・ランダムに点く・全部点滅する。灯台やルーレットの動き（円の外は透明）")
+        case .beatRings: L("拍ごとに中心から輪が生まれて外へ広がる（内へも）。部屋の光が、拍のたびに一斉に流れる。点線にもできる（円の外は透明）")
+        case .dotRings: L("同心の輪に点を並べ、輪ごとに逆向きに回す。照明のゴボのような模様。拍で光らせたり、外の輪から順に光らせたりできる（円の外は透明）")
+        case .sphereWrap: L("下の絵を地図のように玉に巻いて回す。平らな映像が、回る玉になる。円の外は透明か元の絵")
+        case .sectorWindow: L("下の絵を、回る扇の形でだけ見せる（ほかは透明）。どの映像でも、ミラーボールの光が回る・跳ぶ動きになる")
         default: nil
         }
     }
@@ -900,6 +1002,7 @@ extension EffectKind {
         case .fireworks: return c(7) == 2
         case .fire: return c(5) == 3
         case .ringEmitter: return c(19) == 0
+        case .globeLines, .sphereDots, .sectorChase, .beatRings, .dotRings: return c(12) == 0
         default: return false
         }
     }
@@ -934,6 +1037,7 @@ extension EffectKind {
         case .fireworks: return c(7) == 1
         case .fire: return c(5) == 2
         case .ringEmitter: return c(19) == 1
+        case .globeLines, .sphereDots, .sectorChase, .beatRings, .dotRings: return c(12) == 1
         default: return false
         }
     }
@@ -962,6 +1066,11 @@ extension EffectKind {
         case .fireworks: RGB(r: 1.0, g: 0.8, b: 0.4)
         case .fire: RGB(r: 1.0, g: 0.5, b: 0.15)
         case .ringEmitter: RGB(r: 1.0, g: 0.88, b: 0.94)
+        case .globeLines: RGB(r: 0.55, g: 0.92, b: 1.0)
+        case .sphereDots: RGB(r: 1.0, g: 0.96, b: 0.88)
+        case .sectorChase: RGB(r: 1.0, g: 0.85, b: 0.4)
+        case .beatRings: RGB(r: 0.65, g: 0.88, b: 1.0)
+        case .dotRings: RGB(r: 1.0, g: 0.6, b: 0.92)
         default: nil
         }
     }
@@ -989,6 +1098,9 @@ extension EffectKind {
         case .fireworks: [PalettePreset.hex(0xFF3D00), PalettePreset.hex(0xFFE600), PalettePreset.hex(0x00F0FF), PalettePreset.hex(0xFF00C8)]
         case .fire: [PalettePreset.hex(0x000000), PalettePreset.hex(0x7A00FF), PalettePreset.hex(0xFF00C8), PalettePreset.hex(0xFFFFFF)]
         case .ringEmitter: [PalettePreset.hex(0xFFFFFF), PalettePreset.hex(0xFF9AD0), PalettePreset.hex(0x7A5CFF)]
+        case .globeLines, .beatRings: [PalettePreset.hex(0x00F0FF), PalettePreset.hex(0xFF00C8), PalettePreset.hex(0xFFE600), PalettePreset.hex(0x7A2BFF)]
+        case .sphereDots: [PalettePreset.hex(0xFFFFFF), PalettePreset.hex(0xFF9AD0), PalettePreset.hex(0x7A5CFF), PalettePreset.hex(0x2BE3FF)]
+        case .sectorChase, .dotRings: [PalettePreset.hex(0xFF2BD6), PalettePreset.hex(0x7A2BFF), PalettePreset.hex(0x2BE3FF), PalettePreset.hex(0xFFB02B)]
         default: nil
         }
     }

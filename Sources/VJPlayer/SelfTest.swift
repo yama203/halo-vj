@@ -512,6 +512,7 @@ enum SelfTest {
         testTabsScenes(check: check)
         testEffectMove(check: check)
         testReview2(check: check)
+        testMirrorBall(check: check)
         testShowControl(paths: paths, check: check, wait: wait)
 
         let out = AudioOutput.shared.engine.outputNode

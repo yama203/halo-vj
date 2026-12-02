@@ -1665,6 +1665,8 @@ final class EffectProcessor {
             MoreFX2Renderer.shared.render(e, input: input, into: dst, now: now, stack: stack, mixAmt: mixAmt, cb: cb)
         case .kaleidoscope, .rgbSplit, .pixelate, .edgeNeon, .zoomBlur, .ascii, .dither, .voronoiGlass:
             MoreFXRenderer.shared.render(e, input: input, into: dst, now: now, stack: stack, mixAmt: mixAmt, cb: cb)
+        case .sphereWrap, .sectorWindow:
+            MirrorBallRenderer.shared.renderFX(e, input: input, into: dst, now: now, stack: stack, mixAmt: mixAmt, cb: cb)
         case .bloom:
             MoreFXRenderer.shared.bloom(e, input: input, into: dst, now: now, stack: stack, mixAmt: mixAmt, cb: cb)
         case .pixelSort:

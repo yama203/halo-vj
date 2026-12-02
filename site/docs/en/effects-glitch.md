@@ -94,6 +94,18 @@ The picture repeats inside itself, smaller each time, like facing mirrors.
 
 Values: Shrink ratio, Count (1 to 12; deeper levels keep showing the last level), Rotate (angle per level), Rotation speed, Zoom speed (pulls into or out of the nest; one level later it looks the same again, so it loops forever), Center, Frame (a line on the edge of each level, in the "Color"), Shape (Square, Circle), Fill the outside too (when the center is moved, fills the outside with an enlarged picture). Count 1 and Zoom speed 0 leave the image unchanged.
 
+### Wrap onto Sphere
+
+Wraps the picture around a ball like a world map and spins it, so flat video becomes a rotating ball (unlike Polar or Lens, it turns like a real 3D ball).
+
+Values: Rotation speed (°/s), Tilt (tips the axis toward you), Repeats (how many times the picture goes around the ball, so pictures that are not wide do not get stretched too much), Shading (darker toward the edge of the ball), Outside (transparent, or the original picture outside the circle), Circle size, Center X, Center Y. The left and right edges of the picture meet on the ball, so if they differ you see a seam there (more Repeats makes it less noticeable).
+
+### Sector Window
+
+Shows the picture only through rotating sectors (the rest is transparent). With any video, the light from a mirror ball sweeps or jumps around the room.
+
+Values: Sectors (visible sectors, evenly spaced), Sector width (relative to the spacing; 1 shows everything), Motion (Rotation, Jump on beat (on the beat, jumps one sector width in the direction of Speed)), Speed (rev/s), Edge softness (relative to the sector width), Inner radius, Outer radius (relative to Circle size; above 1 also shows outside the circle), Circle size, Center X, Center Y.
+
 ## Glitch / Digital
 
 ### RGB Split
