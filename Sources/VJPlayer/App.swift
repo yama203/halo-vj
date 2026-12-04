@@ -24,6 +24,23 @@ enum Main {
             SelfTest.kindSheet(path: args[i + 1], secs: secs, which: args.count > i + 3 ? args[i + 3] : "all")
             exit(0)
         }
+        if let i = args.firstIndex(of: "--build-project"), args.count > i + 2 {
+            // 開発用：レシピ（JSON）からプロジェクトファイルを組み立てる（docs/project-recipe.md）
+            //   VJPlayer --build-project レシピ.json 出力.halovj [絵の出力フォルダ]
+            _ = NSApplication.shared
+            NSApp.setActivationPolicy(.prohibited)
+            exit(ProjectRecipe.runBuild(recipe: args[i + 1], out: args[i + 2], previewDir: args.count > i + 3 ? args[i + 3] : nil))
+        }
+        if let i = args.firstIndex(of: "--kind-params") {
+            // 開発用：種類の値の名前・範囲・初期値・選択肢を出す（レシピを書くとき用）  VJPlayer --kind-params sphereDots|all
+            let name = args.count > i + 1 ? args[i + 1] : "all"
+            guard let text = ProjectRecipe.kindParamsText(name) else {
+                FileHandle.standardError.write("種類「\(name)」はありません（--kind-params all で一覧）\n".data(using: .utf8)!)
+                exit(1)
+            }
+            print(text, terminator: "")
+            exit(0)
+        }
         if let i = args.firstIndex(of: "--gen-preview"), args.count > i + 2, let k = EffectKind(rawValue: args[i + 1]) {
             // 開発用：ジェネレーターを 1 枚書き出す  VJPlayer --gen-preview phyllotaxis out.png [秒] [値 値 …] [--random 0.8]
             let rest = Array(args.dropFirst(i + 3))
@@ -104,7 +121,7 @@ enum Main {
             NSApp.setActivationPolicy(.prohibited)
             // 暗い見た目で描く（このプロセスの中だけ）
             NSApp.appearance = NSAppearance(named: .darkAqua)
-            //   続けて rehearsal（時計をずらした見た目）・follower（予備機）・off（自動を止めた見た目）も書ける
+            //   続けて rehearsal（時計をずらした見た目）・follower（予備機）・off（自動を止めた見た目）・loop（戻るキュー）も書ける
             let rest = Array(args.dropFirst(i + 2))
             let n = rest.compactMap(Double.init)
             CardPreview.writeCues(width: n.first ?? 440, height: n.count > 1 ? n[1] : 520, path: args[i + 1], options: Set(rest))
@@ -722,6 +739,12 @@ enum CardPreview {
         if options.contains("rehearsal") { engine.setShowClockOffset(3 * 3600 + 12 * 60 + 5) }
         if options.contains("follower") { engine.cueFollower = true }
         if options.contains("off") { engine.cueAutoEnabled = false }
+        if options.contains("loop") {
+            // ループ：2 組目は 15 秒後に 1 組目へ戻る（今は 2 組目。次は 1 組目）
+            engine.cues[5].follow = Cue.Follow(after: 15, jumpTo: engine.cues[3].id)
+            engine.currentCue = 5
+            engine.cueFollow = CueFollowPending(cueID: engine.cues[5].id, fireAt: CACurrentMediaTime() + 9, clipID: nil, endCount: 0)
+        }
         let root = CuePanel()
             .padding(10)
             .frame(width: width, height: height, alignment: .top)

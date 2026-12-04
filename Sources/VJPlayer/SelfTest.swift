@@ -30,6 +30,15 @@ enum SelfTest {
         }
         func wait(_ s: Double) { RunLoop.main.run(until: Date().addingTimeInterval(s)) }
 
+        // 開発用：一部だけ走らせる（VJ_SELFTEST_ONLY=recipe,show。全体は最後に必ず走らせる）
+        if let only = ProcessInfo.processInfo.environment["VJ_SELFTEST_ONLY"] {
+            let parts = Set(only.split(separator: ",").map(String.init))
+            if parts.contains("recipe") { testRecipe(check: check) }
+            if parts.contains("show") { testShowControl(paths: paths, check: check, wait: wait) }
+            print(failures == 0 ? "ALL PASS（一部）" : "\(failures) FAILED（一部）")
+            exit(failures == 0 ? 0 : 1)
+        }
+
         /// トリガーしてから最初のフレームが取れるまで(ms)
         func firstFrameLatency(_ slot: ClipSlot, trigger: () -> Void) -> Double {
             let t0 = CACurrentMediaTime()
@@ -513,6 +522,7 @@ enum SelfTest {
         testEffectMove(check: check)
         testReview2(check: check)
         testMirrorBall(check: check)
+        testRecipe(check: check)
         testShowControl(paths: paths, check: check, wait: wait)
 
         let out = AudioOutput.shared.engine.outputNode

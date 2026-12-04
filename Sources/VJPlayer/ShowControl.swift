@@ -236,6 +236,13 @@ extension Engine {
         return L("終わり")
     }
 
+    /// 「そのあと」の行き先の短い文字（前へ戻る「↩︎ 2」・先へ飛ぶ「↪︎ 9」）。次へなら nil
+    func cueJumpBadge(_ c: Cue) -> String? {
+        guard let k = cueJumpIndex(c) else { return nil }
+        let own = cues.firstIndex { $0.id == c.id } ?? 0
+        return (k < own ? "↩︎ " : "↪︎ ") + "\(k + 1)"
+    }
+
     /// 「終わったら次へ」を選べるキューか（動画のクリップだけ。ジェネレーター・静止画・カメラは終わりが無い）
     func cueCanFollowEnd(_ c: Cue) -> Bool {
         guard case .clip = c.kind, let i = cueClipIndex(c), let s = slots[i] else { return false }
@@ -461,12 +468,17 @@ struct CueFollowButton: View {
         let label = compact ? nil : full
         let off = !engine.cueAutoEnabled || engine.cueFollower
         let color: Color = full == nil ? .secondary : (off ? .secondary : .teal)
+        let jump = full == nil ? nil : engine.cueJumpBadge(cue)
         Menu {
             CueFollowMenuItems(cue: cue)
         } label: {
             HStack(spacing: 2) {
                 Image(systemName: "arrow.turn.down.right").font(.system(size: 9, weight: .bold))
-                if let label { Text(label).font(.system(size: 10, weight: .semibold).monospacedDigit()).strikethrough(off) }
+                // そのあとの行き先（ループ「↩︎ 2」）は狭いときも出す。メニューの札は文字 1 つしか描かないので、つないで 1 つに
+                if label != nil || jump != nil {
+                    (Text(label ?? "").strikethrough(off) + Text(jump.map { (label == nil ? "" : " ") + $0 } ?? "").fontWeight(.heavy))
+                        .font(.system(size: 10, weight: .semibold).monospacedDigit())
+                }
             }
         }
         .menuStyle(.borderlessButton)
@@ -474,12 +486,18 @@ struct CueFollowButton: View {
         .fixedSize()
         .foregroundStyle(color)
         .tint(color)
-        .padding(.horizontal, label == nil ? 4 : 6)
+        .padding(.horizontal, label == nil && jump == nil ? 4 : 6)
         .frame(height: 20)
         .background(RoundedRectangle(cornerRadius: 4).fill(Color.white.opacity(0.08)))
         .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.white.opacity(0.12)))
         .opacity(full == nil ? 0.6 : 1)
-        .help(full.map { L("自動で次へ：\($0)\(off ? L("（今は止めている）") : "")。押して選ぶ") } ?? L("自動で次へ：なし。押して選ぶ"))
+        .help(full.map { L("自動で次へ：\($0)\(off ? L("（今は止めている）") : "")。押して選ぶ") + jumpHelp } ?? L("自動で次へ：なし。押して選ぶ"))
+    }
+
+    /// 戻り先の説明（「そのあと 2 へ戻る（手で次へを押しても）」）
+    private var jumpHelp: String {
+        guard let k = engine.cueJumpIndex(cue) else { return "" }
+        return L("そのあと \(k + 1) へ（手で「次へ」を押しても）")
     }
 }
 
@@ -493,12 +511,12 @@ struct CueFollowMenuItems: View {
         Divider()
         if engine.cueCanFollowEnd(cue) || cue.follow.map({ $0.after == nil }) == true {
             Button((cue.follow != nil && cue.follow?.after == nil ? "✓ " : "") + L("クリップが終わったら次へ")) {
-                engine.updateCue(cue.id) { $0.follow = Cue.Follow(after: nil) }
+                engine.updateCue(cue.id) { $0.follow = Cue.Follow(after: nil, jumpTo: $0.follow?.jumpTo) }
             }
         }
         ForEach(Cue.followChoices, id: \.self) { s in
             Button((cue.follow?.after == s ? "✓ " : "") + L("\(Cue.seconds(s))後に次へ")) {
-                engine.updateCue(cue.id) { $0.follow = Cue.Follow(after: s) }
+                engine.updateCue(cue.id) { $0.follow = Cue.Follow(after: s, jumpTo: $0.follow?.jumpTo) }
             }
         }
         let custom = cue.follow?.after.flatMap { Cue.followChoices.contains($0) ? nil : $0 }
@@ -506,7 +524,26 @@ struct CueFollowMenuItems: View {
             let initial = cue.follow?.after.map { String(format: "%g", $0) } ?? ""
             if let s = askText(title: L("何秒後に次へ進むか（0.1〜3600）"), initial: initial),
                let v = Double(s.replacingOccurrences(of: "秒", with: "")), v.isFinite {
-                engine.updateCue(cue.id) { $0.follow = Cue.Follow(after: min(max(v, 0.1), 3600)) }
+                engine.updateCue(cue.id) { $0.follow = Cue.Follow(after: min(max(v, 0.1), 3600), jumpTo: $0.follow?.jumpTo) }
+            }
+        }
+        // そのあと：次へ／決めたキューへ戻る（ループ）。自動で次へを決めたときだけ
+        if cue.follow != nil {
+            Divider()
+            let own = engine.cues.firstIndex { $0.id == cue.id }
+            let target = engine.cueJumpIndex(cue)
+            Menu(L("そのあと：\(engine.cueJumpBadge(cue) ?? L("次のキューへ"))")) {
+                Button((target == nil ? "✓ " : "") + L("次のキューへ")) { engine.updateCue(cue.id) { $0.follow?.jumpTo = nil } }
+                Divider()
+                ForEach(Array(engine.cues.enumerated()), id: \.element.id) { i, c in
+                    if c.id != cue.id {
+                        let back = own.map { i < $0 } ?? true
+                        let title = engine.cueTitle(c)
+                        Button((target == i ? "✓ " : "") + (back ? L("\(i + 1). \(title) へ戻る") : L("\(i + 1). \(title) へ飛ぶ"))) {
+                            engine.updateCue(cue.id) { $0.follow?.jumpTo = c.id }
+                        }
+                    }
+                }
             }
         }
     }

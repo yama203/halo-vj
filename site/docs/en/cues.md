@@ -46,6 +46,7 @@ Cues can advance without anyone pressing “Go”. A cue with something schedule
 - “Next after … s”: goes to the next cue that many seconds after firing (1–60 seconds; “Enter Seconds…” for any value).
 - “Next When the Clip Ends”: goes to the next cue when the clip reaches its out point. Looping and ping-pong clips advance the first time. Only video clips can use it (generators, still images and cameras have no end).
 - The top right of “Now” shows the time left, such as “Next in 0:03”.
+- Loops: for a cue with auto-advance, “Then” in the same menu chooses “Next cue” or “Loop back to [cue]”. Looping back from the last cue keeps the list cycling (the row shows the target, such as `↩︎ 2`). Pressing Go by hand also goes to the target, and “Next” shows it. If the target cue is deleted, it simply goes to the next cue. Double-click to jump to cues outside the loop, such as a blackout.
 
 ### Firing at a time
 

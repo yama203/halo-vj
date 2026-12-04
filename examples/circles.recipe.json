@@ -1,0 +1,36 @@
+{
+  "comment": "円で見せる小さな見本（ミラーボール・丸いスクリーン向け）。1 シーン = クリップ 1 つ。キュー 2〜7 は 8 小節ずつ自動で進み、7 のあと 2 へ戻ってループする。8 は暗転（ループの外）",
+  "layers": 1,
+  "bpm": 120,
+  "clips": [
+    { "id": "dots", "layer": 1, "column": 1, "name": "大きな粒", "generator": "sphereDots", "color": "#FFFFFF",
+      "params": { "点の段数": 10, "点の大きさ": 0.85, "回る速さ": 8, "またたき": 0.1 } },
+    { "id": "globe", "layer": 1, "column": 2, "name": "地球儀", "generator": "globeLines", "color": "#FFFFFF",
+      "params": { "回る速さ": 20, "奥の線": 0.3 } },
+    { "id": "chase", "layer": 1, "column": 3, "name": "扇のチェイス", "generator": "sectorChase", "color": "#FFFFFF",
+      "params": { "扇の数": 12, "動き方": "拍で 1 つずつ", "点く数": 2 } },
+    { "id": "rings", "layer": 1, "column": 4, "name": "拍で広がる輪", "generator": "beatRings", "color": "#4FF5FF",
+      "params": { "生まれる間隔": "1/2 拍", "輪の太さ": 0.01 } },
+    { "id": "emitter", "layer": 1, "column": 5, "name": "輪から湧く粒", "generator": "ringEmitter", "color": "#FFFFFF" },
+    { "id": "dotRings", "layer": 1, "column": 6, "name": "回る点の輪", "generator": "dotRings",
+      "params": { "点の形": "ひし形", "輪の数": 4, "点の数": 20, "色の付け方": "虹色" } }
+  ],
+  "scenes": [
+    { "name": "粒", "fade": 2, "play": [ "dots" ] },
+    { "name": "地球儀", "fade": 2, "play": [ "globe" ] },
+    { "name": "チェイス", "fade": 1, "play": [ "chase" ] },
+    { "name": "輪", "fade": 1, "play": [ "rings" ] },
+    { "name": "湧く粒", "fade": 2, "play": [ "emitter" ] },
+    { "name": "点の輪", "fade": 1, "play": [ "dotRings" ] }
+  ],
+  "cues": [
+    { "scene": "粒", "note": "待ち（自動なし）" },
+    { "scene": "地球儀", "followBars": 8, "note": "ここからループ" },
+    { "scene": "チェイス", "followBars": 8 },
+    { "scene": "輪", "followBars": 8 },
+    { "scene": "湧く粒", "followBars": 8 },
+    { "scene": "点の輪", "followBars": 8 },
+    { "scene": "粒", "fade": 2, "followBars": 8, "jumpTo": 2, "note": "8 小節のあと 2 へ戻る" },
+    { "stopAll": true, "fade": 2, "note": "暗転（ループの外）" }
+  ]
+}

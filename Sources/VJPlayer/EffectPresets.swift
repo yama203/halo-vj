@@ -50,7 +50,8 @@ final class EffectPresets: ObservableObject {
     /// 開発用の書き出し・セルフテストの起動か（このときは利用者のファイル・設定を読み書きしない。お気に入りも同じ判定）
     static var isDevRun: Bool {
         let args = CommandLine.arguments.dropFirst()
-        return args.contains { $0 == "--selftest" || $0 == "--od-bench" || $0 == "--kind-sheet" || $0.hasSuffix("-preview") }
+        return args.contains { $0 == "--selftest" || $0 == "--od-bench" || $0 == "--kind-sheet"
+            || $0 == "--build-project" || $0 == "--kind-params" || $0.hasSuffix("-preview") }
     }
 
     /// ファイルを読む（無い・全体が壊れているときは nil）。

@@ -344,5 +344,123 @@ extension SelfTest {
             let back = (try? JSONEncoder().encode(n)).flatMap { try? JSONDecoder().decode(Cue.self, from: $0) }
             check(back == n, "新しい保存：自動送り・時刻が保存して読み直せる")
         }
+
+        // 8. ループ：自動送りの「そのあと」で戻る
+        testCueLoop(engine: engine, place: place, check: check)
+    }
+
+    /// ループするキュー（Cue.Follow.jumpTo）：最後 → 戻り先へ、手の「次へ」も戻る、戻り先が消えたら次へ、保存して読める
+    static func testCueLoop(engine: () -> Engine, place: (Engine, Int, Int, ClipSlot) -> Cue, check: (Bool, String) -> Void) {
+        let solid = { ClipSlot(generator: Effect(kind: .solid)) }
+        do {
+            let e = engine()
+            // 1 待ち（自動なし）→ 2・3・4 を 2 秒ずつ、4 のあとは 2 へ戻る → 5 暗転（ループの外）
+            let wait = place(e, 0, 0, solid())
+            var a = place(e, 0, 1, solid()), b = place(e, 0, 2, solid()), c = place(e, 0, 3, solid())
+            a.follow = Cue.Follow(after: 2); b.follow = Cue.Follow(after: 2)
+            c.follow = Cue.Follow(after: 2, jumpTo: a.id)
+            e.cues = [wait, a, b, c, Cue(kind: .stopAll)]
+            e.goCue()
+            let firstNext = e.nextCue
+            e.lastGoHost = 0
+            e.goCue()
+            // 自動で 3 周回す：番号の並びを記録
+            var seen: [Int] = [e.currentCue ?? -1]
+            for _ in 0..<9 {
+                // 予約は出した時刻（本物の時刻）から数える。少し前では進まず、過ぎたら 1 つだけ進む
+                guard let at = e.cueFollow?.fireAt else { break }
+                e.showTick(now: Date(), host: at - 0.5)
+                e.showTick(now: Date(), host: at + 0.01)
+                seen.append(e.currentCue ?? -1)
+            }
+            check(firstNext == 1 && seen == [1, 2, 3, 1, 2, 3, 1, 2, 3, 1] && e.cueFollow != nil,
+                  "ループ：自動送りで 2 → 3 → 4 → 2 … と戻り続け、止まらない（\(seen.map { $0 + 1 })）")
+
+            // 4 にいるとき：次（表示）は 2。手で「次へ」を押しても 2 へ戻る
+            e.fireCue(3)
+            let shown = e.nextCue
+            e.lastGoHost = 0
+            let went = e.goCue()
+            check(shown == 1 && went && e.currentCue == 1 && e.cueJumpBadge(e.cues[3]) == "↩︎ 2",
+                  "ループ：戻り先があると「次」は戻り先。手で「次へ」を押しても戻る（札「↩︎ 2」）")
+
+            // 自動を止めている・予備機のときは、自動では戻らない（手の「次へ」は戻る）
+            e.cueAutoEnabled = false
+            e.cueAutoChanged()
+            e.fireCue(3)
+            e.showTick(now: Date(), host: CACurrentMediaTime() + 10)
+            let stayedOff = e.currentCue == 3
+            e.lastGoHost = 0
+            e.goCue()
+            let manualOff = e.currentCue == 1
+            e.cueAutoEnabled = true
+            e.cueFollower = true
+            e.fireCue(3)
+            e.showTick(now: Date(), host: CACurrentMediaTime() + 10)
+            let stayedFollower = e.currentCue == 3 && e.cueFollow == nil
+            e.cueFollower = false
+            check(stayedOff && manualOff && stayedFollower, "ループ：自動を止めている・予備機のときは自動では戻らない（手の「次へ」は戻る）")
+
+            // 本番機は、戻った先の番号を知らせる（予備機はその番号を追う）
+            var sent: [Int] = []
+            e.onCueFired = { sent.append($0) }
+            e.fireCue(3)
+            e.showTick(now: Date(), host: CACurrentMediaTime() + 2.1)
+            e.onCueFired = nil
+            let f = engine()
+            f.cues = e.cues
+            f.cueFollower = true
+            f.followRemoteCue(2)
+            check(sent == [3, 1] && f.currentCue == 1, "ループ：戻ったときも、戻った先の番号を予備機に知らせ、予備機はそこへ行く")
+
+            // 保存して読み直しても戻り先が残る（キューを動かしても目印で指す）
+            let back = (try? JSONEncoder().encode(e.cues)).flatMap { try? JSONDecoder().decode([Cue].self, from: $0) }
+            check(back == e.cues && back?[3].follow?.jumpTo == a.id, "ループ：戻り先は保存して読み直せる")
+            e.moveCue(from: IndexSet(integer: 4), to: 0)
+            e.fireCue(4)
+            check(e.nextCue == 2, "ループ：並べ替えても、戻り先は同じキューを指す")
+            e.moveCue(from: IndexSet(integer: 0), to: 5)
+
+            // 戻り先が消えたら次へ。次も無ければ止まる
+            e.removeCue(a.id)
+            let ci = e.cues.firstIndex { $0.id == c.id }!
+            e.fireCue(ci)
+            let nextAfterRemove = e.nextCue
+            e.showTick(now: Date(), host: CACurrentMediaTime() + 2.1)
+            let movedOn = e.currentCue
+            e.cues = [c]
+            e.fireCue(0)
+            e.showTick(now: Date(), host: CACurrentMediaTime() + 2.1)
+            check(nextAfterRemove == ci + 1 && movedOn == ci + 1 && e.currentCue == 0 && e.cueFollow == nil && e.nextCue == nil,
+                  "ループ：戻り先が消えていたら次へ進み、次も無ければ止まる")
+            e.stopAll()
+        }
+        // 古い形式（jumpTo の無い自動送り）が読める
+        do {
+            let old = #"{"kind":{"stopAll":{}},"id":"\#(UUID().uuidString)","note":"x","follow":{"after":3}}"#
+            let c = try? JSONDecoder().decode(Cue.self, from: Data(old.utf8))
+            check(c?.follow?.after == 3 && c?.follow?.jumpTo == nil, "ループ：戻り先の無い前の保存（自動送りだけ）が読める")
+        }
+        // 保存したプロジェクトを開き直しても残る
+        do {
+            let e = engine()
+            let a = place(e, 0, 0, solid())
+            var b = place(e, 0, 1, solid())
+            b.follow = Cue.Follow(after: 4, jumpTo: a.id)
+            e.cues = [a, b]
+            let dir = FileManager.default.temporaryDirectory.appendingPathComponent("vj-loop-test-\(UUID().uuidString)", isDirectory: true)
+            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            defer { try? FileManager.default.removeItem(at: dir) }
+            let url = dir.appendingPathComponent("loop.halovj")
+            let e2 = engine()
+            do {
+                try e.saveProject(to: url)
+                try e2.openProject(url)
+            } catch {}
+            e2.fireCue(1)
+            check(e2.cues.count == 2 && e2.cues[1].follow?.jumpTo == e2.cues[0].id && e2.nextCue == 0,
+                  "ループ：プロジェクトを保存して開き直しても、戻り先が残る")
+            e.stopAll(); e2.stopAll()
+        }
     }
 }

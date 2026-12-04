@@ -57,8 +57,9 @@ struct ClipSceneSettings: Codable {
 extension Engine {
     // MARK: - シーン：保存
 
-    /// 今の状態をシーンにする
-    func captureScene(name: String, fade: Double = 1) -> VJScene {
+    /// 今の状態をシーンにする。thumbnail は出力の小さな絵（開発用の組み立てでは、出力の画面を使わずに別に描いた絵を渡す）
+    func captureScene(name: String, fade: Double = 1,
+                      thumbnail: @autoclosure () -> Data? = RenderLoop.shared.snapshotPNG()) -> VJScene {
         let state = makeState(relativeTo: nil)
         let deckID = decks[currentDeck].id
         let ld: [UUID?] = layers.indices.map { r in
@@ -74,7 +75,7 @@ extension Engine {
                        compTransform: SavedTransform(compTransform),
                        masterAnims: Self.encodeAnims(anims),
                        compEffects: effects,
-                       thumbnail: RenderLoop.shared.snapshotPNG(),
+                       thumbnail: thumbnail(),
                        clipSettings: layers.indices.map { r in activeByLayer[r].flatMap { slots[$0] }.map(ClipSceneSettings.init) })
     }
 

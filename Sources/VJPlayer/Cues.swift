@@ -30,6 +30,8 @@ struct Cue: Codable, Identifiable, Equatable {
     struct Follow: Codable, Equatable {
         /// 秒数（after のとき）。nil = クリップが終わったら
         var after: Double?
+        /// そのあと進む先（nil = 次のキュー。あればそのキューへ。ループに使う）。手で「次へ」を押したときも、ここへ行く
+        var jumpTo: UUID?
     }
     /// この時刻になったら自動で出す（その日の 時:分:秒。nil = なし）
     var at: TimeOfDay?
@@ -50,10 +52,17 @@ extension Engine {
     /// 「次へ」を受け付けない間（押し間違いの連打よけ）
     static let goGuard = 0.5
 
-    /// 次に出すキューの番号
+    /// 次に出すキューの番号（今のキューに戻り先があればそこ。戻り先が消えていれば次）
     var nextCue: Int? {
+        if let c = currentCue, cues.indices.contains(c), let k = cueJumpIndex(cues[c]) { return k }
         let n = (currentCue ?? -1) + 1
         return cues.indices.contains(n) ? n : nil
+    }
+
+    /// キューの「そのあと」の行き先の番号（決めていない・消えている・自分自身なら nil）
+    func cueJumpIndex(_ c: Cue) -> Int? {
+        guard let j = c.follow?.jumpTo, j != c.id else { return nil }
+        return cues.firstIndex { $0.id == j }
     }
 
     /// 次へ：次のキューを出す
@@ -457,7 +466,9 @@ struct CuePanel: View {
             }
             if let i, engine.cues.indices.contains(i) {
                 let c = engine.cues[i]
-                Text("\(i + 1). " + engine.cueTitle(c))
+                // 次：今のキューの「そのあと」で戻る（ループ）ときは印
+                let jumped = label == L("次") && engine.currentCue.flatMap { engine.cues.indices.contains($0) ? engine.cueJumpIndex(engine.cues[$0]) : nil } != nil
+                Text((jumped ? "↩︎ " : "") + "\(i + 1). " + engine.cueTitle(c))
                     .font(.system(size: 14, weight: .bold))
                     .lineLimit(1)
                 Text(c.note.isEmpty ? " " : c.note)

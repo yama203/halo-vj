@@ -2244,6 +2244,10 @@
 "%@後に次へ" = "Next after %@";
 "秒数を入れる…" = "Enter Seconds…";
 "何秒後に次へ進むか（0.1〜3600）" = "Seconds before going to the next cue (0.1–3600)";
+"そのあと：%@" = "Then: %@";
+"%@. %@ へ戻る" = "Loop back to %@. %@";
+"%@. %@ へ飛ぶ" = "Jump to %@. %@";
+"そのあと %@ へ（手で「次へ」を押しても）" = " Then goes to %@ (also when you press Go by hand)";
 "次へ あと %@" = "Next in %@";
 "終わったら次へ" = "Next at end";
 "%@ まで %@" = "Cue %@ in %@";
