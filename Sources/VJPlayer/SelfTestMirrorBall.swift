@@ -212,3 +212,34 @@ extension SelfTest {
         }
     }
 }
+
+extension SelfTest {
+    /// 通常の重ね方のレイヤーで、ジェネレーターどうしを切り替えるフェード：前の絵も薄くなっていき、終わりにぷつっと消えない
+    static func testGeneratorCrossfade(check: (Bool, String) -> Void) {
+        func wait(_ s: Double) { RunLoop.main.run(until: Date().addingTimeInterval(s)) }
+        let e = Engine(persistent: false)
+        let a = e.slotIndex(deck: 0, layer: 0, column: 0), b = e.slotIndex(deck: 0, layer: 0, column: 1)
+        e.setSlot(a, ClipSlot(generator: Effect(kind: .sphereDots)))
+        e.setSlot(b, ClipSlot(generator: Effect(kind: .globeLines)))
+        e.layers[0].blend = .normal
+        e.layers[0].opacity = 1
+        e.trigger(a, fadeTime: 0)
+        for _ in 0..<5 { e.updateFrame(); wait(1.0 / 60.0) }
+        e.trigger(b, fadeTime: 1.0)
+        wait(0.5)
+        e.updateFrame()
+        let mid = e.layerDraws()
+        let outOp = mid.count == 2 ? mid[0].opacity : -1, inOp = mid.count == 2 ? mid[1].opacity : -1
+        check(mid.count == 2 && outOp > 0.55 && outOp < 0.9 && inOp > 0.35 && inOp < 0.65,
+              String(format: "ジェネレーターの切り替えフェード：途中で前の絵も薄くなる（前 %.2f / 後 %.2f）", outOp, inOp))
+        wait(0.45)
+        e.updateFrame()
+        let late = e.layerDraws()
+        let lateOut = late.count == 2 ? late[0].opacity : 0
+        check(lateOut < 0.15, String(format: "ジェネレーターの切り替えフェード：終わり際には前の絵はほぼ消えている（%.2f）", lateOut))
+        wait(0.2)
+        e.updateFrame()
+        check(e.layerDraws().count == 1, "ジェネレーターの切り替えフェード：終わると新しい絵だけ")
+        e.stopAll()
+    }
+}

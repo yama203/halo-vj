@@ -1688,7 +1688,11 @@ final class Engine: ObservableObject, Animatable, EffectHolder {
         let shaped = l.outgoing != nil && l.transition != .crossfade && blend == .normal && frame != nil && outgoingFrame != nil
         if l.outgoing != nil, !l.outgoingMuted, let f = outgoingFrame {
             // 通常の重ね方なら下の絵はそのまま残し、上に新しい絵を x で重ねる（途中で暗くならない）
-            let k: Float = (blend == .normal && frame != nil) || shaped ? 1 : 1 - x
+            // ただし新しい方がジェネレーター（黒＝透明の地が多い）だと、下の絵が透けたまま残り、終わりにぷつっと消える。
+            // そのときは下の絵も薄くしていく（1 − x²：不透明な絵どうしでも、途中でいちばん暗くなるのは 15% ほど）
+            let k: Float = shaped ? 1
+                : (blend == .normal && frame != nil) ? (l.generator != nil ? 1 - x * x : 1)
+                : 1 - x
             if k > 0.001 {
                 draws.append(LayerDraw(texture: f.texture, opacity: k, blend: blend,
                                        transform: l.outgoingTransform.at(now, beat: beat), layerTransform: layerT,

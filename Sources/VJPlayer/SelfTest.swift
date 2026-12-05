@@ -34,6 +34,7 @@ enum SelfTest {
         if let only = ProcessInfo.processInfo.environment["VJ_SELFTEST_ONLY"] {
             let parts = Set(only.split(separator: ",").map(String.init))
             if parts.contains("recipe") { testRecipe(check: check) }
+            if parts.contains("xfade") { testGeneratorCrossfade(check: check) }
             if parts.contains("show") { testShowControl(paths: paths, check: check, wait: wait) }
             print(failures == 0 ? "ALL PASS（一部）" : "\(failures) FAILED（一部）")
             exit(failures == 0 ? 0 : 1)
@@ -522,6 +523,7 @@ enum SelfTest {
         testEffectMove(check: check)
         testReview2(check: check)
         testMirrorBall(check: check)
+        testGeneratorCrossfade(check: check)
         testRecipe(check: check)
         testShowControl(paths: paths, check: check, wait: wait)
 
